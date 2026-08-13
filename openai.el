@@ -1300,6 +1300,7 @@ ARGS is used to specify customized `openai-chat' with keywords :openai-chat"
                                      :internal-border-width 3
                                      :internal-border-color "purple"
                                      :cursor t
+                                     :accept-focus t
                                      :window-point (with-current-buffer b (point))
                                      :respect-mode-line t))))
                   (t #'pop-to-buffer))))
