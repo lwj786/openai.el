@@ -931,12 +931,12 @@ ARGS will override `openai-generate-image-variation-default-args', see `openai-c
   :type 'string)
 
 (defcustom openai-chat-cot-start
-  "「忖」"
+  (propertize "\n「忖」\n" 'face '(:foreground "#5686fe"))
   "Start Label for CoT"
   :type 'string)
 
 (defcustom openai-chat-cot-end
-  "「1忖」"
+  (propertize "\n「1忖」\n" 'face '(:foreground "#5686fe"))
   "End Label for CoT"
   :type 'string)
 
@@ -1062,9 +1062,9 @@ Can be used when failed to recvice response."
                                                         (with-current-buffer openai-chat-buffer
                                                           (save-excursion
                                                             (goto-char openai-chat-buffer-insert-point)
-                                                            (insert (apply #'propertize
-                                                                           s
-                                                                           '(read-only t rear-nonsticky (read-only))))
+                                                            (insert-and-inherit (apply #'propertize
+                                                                                       s
+                                                                                       '(read-only t rear-nonsticky (read-only))))
                                                             (point))))))))
               (if (zerop (length reasoning-content)) (setq reasoning-content nil))
               (if (zerop (length content)) (setq content nil))
@@ -1072,9 +1072,9 @@ Can be used when failed to recvice response."
                   (setf (alist-get 'role openai-chat-message) role))
               (when reasoning-content
                 (when (zerop (length (alist-get 'reasoning_content openai-chat-message)))
-                  (funcall update-openai-chat-buffer (concat "\n" openai-chat-cot-start "\n\n"  openai-chat-cot-end "\n"))
+                  (funcall update-openai-chat-buffer (concat openai-chat-cot-start openai-chat-cot-end "\n"))
                   (setq openai-chat-buffer-insert-point
-                        (- openai-chat-buffer-insert-point (length openai-chat-cot-end) 2))
+                        (- openai-chat-buffer-insert-point (length openai-chat-cot-end) 1))
                   (setq-local out-of-cot? nil))
                 (setf (alist-get 'reasoning_content openai-chat-message)
                       (concat (alist-get 'reasoning_content openai-chat-message) reasoning-content))
@@ -1083,7 +1083,7 @@ Can be used when failed to recvice response."
                 (when (and (boundp 'out-of-cot?)
                            (not out-of-cot?))
                   (setq openai-chat-buffer-insert-point
-                        (+ openai-chat-buffer-insert-point (length openai-chat-cot-end) 2))
+                        (+ openai-chat-buffer-insert-point (length openai-chat-cot-end) 1))
                   (setq-local out-of-cot? t))
                 (setf (alist-get 'content openai-chat-message)
                       (concat (alist-get 'content openai-chat-message) content))
@@ -1134,9 +1134,11 @@ In an interactive call, use prefix argument to specify RESEND."
                                                       (reasoning-content (alist-get 'reasoning_content message)))
                                                  (if reasoning-content
                                                      (insert (apply #'propertize
-                                                                    (concat "\n" openai-chat-cot-start "\n"
-                                                                            reasoning-content
-                                                                            "\n" openai-chat-cot-end "\n")
+                                                                    (concat openai-chat-cot-start
+                                                                            (apply #'propertize reasoning-content
+                                                                                   (text-properties-at 0 openai-chat-cot-start))
+                                                                            openai-chat-cot-end
+                                                                            "\n")
                                                                     '(read-only t rear-nonsticky (read-only)))))
                                                  (insert (apply #'propertize content '(read-only t rear-nonsticky (read-only))))
                                                  (openai-chat-put-messages message))
@@ -1265,9 +1267,11 @@ ARGS is used to specify customized `openai-chat' with keywords :openai-chat"
                    (openai-chat-set-io-prompt t)
                    (if rc
                        (insert (apply #'propertize
-                                      (concat "\n" openai-chat-cot-start "\n"
-                                              rc
-                                              "\n" openai-chat-cot-end "\n")
+                                      (concat openai-chat-cot-start
+                                              (apply #'propertize rc
+                                                     (text-properties-at 0 openai-chat-cot-start))
+                                              openai-chat-cot-end
+                                              "\n")
                                       '(read-only t rear-nonsticky (read-only)))))
                    (insert (propertize c
                                        'read-only t
