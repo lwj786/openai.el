@@ -1293,6 +1293,18 @@ ARGS is used to specify customized `openai-chat' with keywords :openai-chat"
                      (select-frame-set-input-focus
                       (posframe-show b
                                      :poshandler #'posframe-poshandler-frame-center
+                                     :refposhandler (lambda (f)
+                                                      (cond
+                                                       ;; EXWM environment
+                                                       ((bound-and-true-p exwm--connection)
+                                                        (or (ignore-errors
+                                                              (let ((info (elt exwm-workspace--workareas
+                                                                               exwm-workspace-current-index)))
+                                                                (cons (oref info x)
+                                                                      (oref info y)))))
+                                                        (cons 0 0))
+                                                       (t nil))) ;; Taken from vertico-posframe/ivy-posframe
+                                     :override-parameters '((override-redirect . t))
                                      :width (round (* 0.66 (frame-width)))
                                      :height (round (* 0.66 (frame-height)))
                                      :min-width 80
