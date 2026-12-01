@@ -35,6 +35,8 @@
 
 (require 'thingatpt)
 
+(require 'hideshow)
+
 ;;; Library
 
 ;; Parameters
@@ -940,6 +942,10 @@ ARGS will override `openai-generate-image-variation-default-args', see `openai-c
   "End Label for CoT"
   :type 'string)
 
+(defcustom openai-chat-cot-hiding? t
+  "Whether to hide CoT default."
+  :type 'boolean)
+
 (defcustom openai-chat-dir
   (concat user-emacs-directory
           "openai/chat/")
@@ -955,6 +961,8 @@ ARGS will override `openai-generate-image-variation-default-args', see `openai-c
   "C-j" #'openai-chat-send
   "C-x C-s" #'openai-chat-save
   "C-c c c" #'openai-chat-clear
+  "C-c h a" #'hs-toggle-all
+  "C-c h t" #'hs-toggle-hiding
   "C-c s a" #'openai-chat-save-as
   "C-c s s" #'openai-chat-system-say
   "C-c r u i" #'openai-chat-reset-user-input)
@@ -978,7 +986,17 @@ ARGS will override `openai-generate-image-variation-default-args', see `openai-c
   (openai-chat--update-chat-status nil)
 
   (openai-chat-system-say openai-chat-initial-system-content)
-  (openai-chat-set-io-prompt))
+  (openai-chat-set-io-prompt)
+
+  (setq-local comment-start ";; 水主采睪： " ;; just for enable hs-minor-mode
+              hs-block-start-regexp (string-trim openai-chat-cot-start)
+              hs-forward-sexp-function (lambda (...)
+                                         (search-forward (string-trim openai-chat-cot-end))
+                                         (beginning-of-line)))
+  (hs-minor-mode)
+  (when openai-chat-cot-hiding?
+    (hs-hide-all)
+    (setq-local hs--toggle-all-state t)))
 
 (defun openai-chat--update-chat-status (b)
   (setq-local openai-chat-waiting-response? b)
@@ -1084,7 +1102,11 @@ Can be used when failed to recvice response."
                            (not out-of-cot?))
                   (setq openai-chat-buffer-insert-point
                         (+ openai-chat-buffer-insert-point (length openai-chat-cot-end) 1))
-                  (setq-local out-of-cot? t))
+                  (setq-local out-of-cot? t)
+                  (with-current-buffer openai-chat-buffer
+                      (when openai-chat-cot-hiding?
+                        (hs-hide-all)
+                        (setq-local hs--toggle-all-state t))))
                 (setf (alist-get 'content openai-chat-message)
                       (concat (alist-get 'content openai-chat-message) content))
                 (funcall update-openai-chat-buffer content))
@@ -1140,6 +1162,9 @@ In an interactive call, use prefix argument to specify RESEND."
                                                                             openai-chat-cot-end
                                                                             "\n")
                                                                     '(read-only t rear-nonsticky (read-only)))))
+                                                 (when openai-chat-cot-hiding?
+                                                   (hs-hide-all)
+                                                   (setq-local hs--toggle-all-state t))
                                                  (insert (apply #'propertize content '(read-only t rear-nonsticky (read-only))))
                                                  (openai-chat-put-messages message))
                                                (openai-chat--update-chat-status nil)))))
@@ -1273,6 +1298,9 @@ ARGS is used to specify customized `openai-chat' with keywords :openai-chat"
                                               openai-chat-cot-end
                                               "\n")
                                       '(read-only t rear-nonsticky (read-only)))))
+                   (when openai-chat-cot-hiding?
+                     (hs-hide-all)
+                     (setq-local hs--toggle-all-state t))
                    (insert (propertize c
                                        'read-only t
                                        'rear-nonsticky '(read-only))))))
